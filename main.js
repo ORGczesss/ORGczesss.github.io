@@ -1,189 +1,60 @@
-/* =========================================================
-   JAVOHH.DEV — INTERACTIONS
-   Navigation, reveal animations, scroll state and details
-   ========================================================= */
+(() => {
+  "use strict";
+  if (!window.gsap || !window.ScrollTrigger) return;
+  gsap.registerPlugin(ScrollTrigger);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-"use strict";
+  gsap.to(".progress", { scaleX: 1, ease: "none", scrollTrigger: { start: 0, end: "max", scrub: 0.3 } });
 
-document.addEventListener("DOMContentLoaded", () => {
-  const loader = document.querySelector("#pageLoader");
-  const menuToggle = document.querySelector("#menuToggle");
-  const mainNav = document.querySelector("#mainNav");
-  const navLinks = document.querySelectorAll(".nav-link");
-  const backTop = document.querySelector("#backTop");
-  const year = document.querySelector("#year");
-  const cursorGlow = document.querySelector(".cursor-glow");
-
-  // Set the current year automatically.
-  if (year) {
-    year.textContent = String(new Date().getFullYear());
+  // Qora tuynuk: kamera pastdan tepaga aylanadi
+  if (window.blackHole) {
+    gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { start: 0, end: "max", scrub: 1.2 } })
+      .to(window.blackHole, { elev: 0.12, azim: 0.9, shift: 0.28, roll: -0.05 })
+      .to(window.blackHole, { elev: 0.5, azim: 1.9, dist: 15, shift: 0.35, roll: 0.12 })
+      .to(window.blackHole, { elev: 0.85, azim: 2.8, dist: 21, shift: 0.22, roll: 0.05 })
+      .to(window.blackHole, { elev: 1.35, azim: 3.8, dist: 17, shift: 0, roll: 0 });
   }
+  if (calm) return;
 
-  // Hide the intro loader after the page is ready.
-  window.addEventListener("load", () => {
-    window.setTimeout(() => {
-      loader?.classList.add("is-hidden");
-    }, 450);
-  });
-
-  // Fallback in case the load event has already fired.
-  window.setTimeout(() => {
-    loader?.classList.add("is-hidden");
-  }, 1800);
-
-  // Mobile navigation open / close.
-  function setMenuState(isOpen) {
-    if (!menuToggle || !mainNav) return;
-
-    menuToggle.setAttribute("aria-expanded", String(isOpen));
-    mainNav.classList.toggle("is-open", isOpen);
-    document.body.classList.toggle("menu-open", isOpen);
-  }
-
-  menuToggle?.addEventListener("click", () => {
-    const isOpen = menuToggle.getAttribute("aria-expanded") !== "true";
-    setMenuState(isOpen);
-  });
-
-  navLinks.forEach((link) => {
-    link.addEventListener("click", () => {
-      setMenuState(false);
+  function split(el) {
+    const words = el.textContent.trim().split(/\s+/);
+    el.textContent = "";
+    return words.map((w) => {
+      const s = document.createElement("span");
+      s.className = "word";
+      s.textContent = w;
+      el.append(s, " ");
+      return s;
     });
+  }
+
+  gsap.from(split(document.querySelector("h1")), { y: 80, rotateX: -90, opacity: 0, stagger: 0.12, duration: 1.2, ease: "power4.out" });
+  gsap.from(".hero p, .hero .btn", { y: 30, opacity: 0, delay: 0.6, stagger: 0.15, duration: 0.9 });
+
+  gsap.utils.toArray("h2").forEach((h) => {
+    gsap.from(h, { z: -500, rotateX: 55, opacity: 0, ease: "none",
+      scrollTrigger: { trigger: h, start: "top 95%", end: "top 55%", scrub: true } });
+  });
+  gsap.fromTo(split(document.querySelector(".lead")), { opacity: 0.1 }, { opacity: 1, stagger: 0.1,
+    scrollTrigger: { trigger: ".lead", start: "top 80%", end: "bottom 45%", scrub: true } });
+
+  gsap.utils.toArray(".skills li").forEach((li, i) => {
+    const st = { trigger: li, start: "top 95%", end: "top 65%", scrub: true };
+    gsap.from(li, { x: i % 2 ? 200 : -200, rotateY: i % 2 ? -35 : 35, opacity: 0, scrollTrigger: st });
+    gsap.from(li.querySelector("i"), { scaleX: 0, scrollTrigger: st });
   });
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      setMenuState(false);
-    }
-  });
+  gsap.from("article", { y: 180, z: -400, rotateY: 60, opacity: 0, stagger: 0.2, ease: "power2.out",
+    scrollTrigger: { trigger: ".cards", start: "top 90%", end: "top 35%", scrub: 1 } });
 
-  // Reveal content when it enters the viewport.
-  const revealElements = document.querySelectorAll(".reveal");
-
-  if ("IntersectionObserver" in window) {
-    const revealObserver = new IntersectionObserver((entries, observer) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-
-        entry.target.classList.add("is-visible");
-        observer.unobserve(entry.target);
+  if (matchMedia("(pointer: fine)").matches) {
+    gsap.utils.toArray("article").forEach((card) => {
+      card.addEventListener("pointermove", (e) => {
+        const r = card.getBoundingClientRect();
+        gsap.to(card, { rotateY: ((e.clientX - r.left) / r.width - 0.5) * 16,
+          rotateX: (0.5 - (e.clientY - r.top) / r.height) * 16, transformPerspective: 900, duration: 0.4 });
       });
-    }, {
-      threshold: 0.12,
-      rootMargin: "0px 0px -35px 0px"
-    });
-
-    revealElements.forEach((element) => revealObserver.observe(element));
-  } else {
-    revealElements.forEach((element) => element.classList.add("is-visible"));
-  }
-
-  // Animate skill bars only when the skills section is visible.
-  const skillItems = document.querySelectorAll(".skill-item");
-
-  if ("IntersectionObserver" in window) {
-    const skillObserver = new IntersectionObserver((entries, observer) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.35 });
-
-    skillItems.forEach((item) => skillObserver.observe(item));
-  } else {
-    skillItems.forEach((item) => item.classList.add("is-visible"));
-  }
-
-  // Update the active navigation item while scrolling.
-  const sections = document.querySelectorAll("main section[id]");
-
-  function updateActiveNavigation() {
-    const scrollPosition = window.scrollY + 160;
-    let currentSection = "home";
-
-    sections.forEach((section) => {
-      if (scrollPosition >= section.offsetTop) {
-        currentSection = section.id;
-      }
-    });
-
-    navLinks.forEach((link) => {
-      const target = link.getAttribute("href");
-      const isActive = target === `#${currentSection}`;
-      link.classList.toggle("active", isActive);
+      card.addEventListener("pointerleave", () => gsap.to(card, { rotateX: 0, rotateY: 0, duration: 0.8 }));
     });
   }
-
-  // Show the back-to-top control after the hero.
-  function updateBackTop() {
-    const shouldShow = window.scrollY > 500;
-    backTop?.classList.toggle("is-visible", shouldShow);
-  }
-
-  // Use one scroll listener for all scroll-based UI.
-  let scrollTicking = false;
-
-  window.addEventListener("scroll", () => {
-    if (scrollTicking) return;
-
-    scrollTicking = true;
-    window.requestAnimationFrame(() => {
-      updateActiveNavigation();
-      updateBackTop();
-      scrollTicking = false;
-    });
-  }, { passive: true });
-
-  updateActiveNavigation();
-  updateBackTop();
-
-  backTop?.addEventListener("click", () => {
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth"
-    });
-  });
-
-  // Soft cursor light on devices with a fine pointer.
-  const finePointer = window.matchMedia("(pointer: fine)").matches;
-
-  if (finePointer && cursorGlow) {
-    document.addEventListener("mousemove", (event) => {
-      cursorGlow.style.left = `${event.clientX}px`;
-      cursorGlow.style.top = `${event.clientY}px`;
-      cursorGlow.style.opacity = "1";
-    });
-
-    document.addEventListener("mouseleave", () => {
-      cursorGlow.style.opacity = "0";
-    });
-  }
-
-  // Add a subtle tilt to the main hero visual.
-  const heroVisual = document.querySelector(".hero-visual");
-
-  if (finePointer && heroVisual) {
-    heroVisual.addEventListener("mousemove", (event) => {
-      const bounds = heroVisual.getBoundingClientRect();
-      const x = (event.clientX - bounds.left) / bounds.width - 0.5;
-      const y = (event.clientY - bounds.top) / bounds.height - 0.5;
-
-      heroVisual.style.setProperty("--pointer-x", `${x * 10}px`);
-      heroVisual.style.setProperty("--pointer-y", `${y * 10}px`);
-    });
-
-    heroVisual.addEventListener("mouseleave", () => {
-      heroVisual.style.setProperty("--pointer-x", "0px");
-      heroVisual.style.setProperty("--pointer-y", "0px");
-    });
-  }
-
-  // Prevent empty placeholder links from jumping to the top.
-  document.querySelectorAll('a[href="#"]').forEach((link) => {
-    link.addEventListener("click", (event) => {
-      event.preventDefault();
-    });
-  });
-});
+})();
