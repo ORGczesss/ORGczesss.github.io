@@ -5,8 +5,8 @@ Dark, neon-accented, responsive developer portfolio.
 ## Files
 
 - `index.html` — page structure and content
-- `assets/css/style.css` — visual design and responsive layouts
-- `assets/js/main.js` — menu, scroll, reveal and interaction logic
+- `style.css` — visual design and responsive layouts
+- `main.js` — menu, scroll, reveal and interaction logic
 
 ## Run locally
 

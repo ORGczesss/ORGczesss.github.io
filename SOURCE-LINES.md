@@ -1,7 +1,9 @@
 # Source line count
 
-- `index.html`: 179 lines
-- `assets/css/style.css`: 1817 lines
-- `assets/js/main.js`: 189 lines
+- `index.html`: 183 lines
+- `style.css`: 1879 lines
+- `effects.css`: 7 lines
+- `main.js`: 189 lines
+- `effects.js`: 131 lines
 
-**Total: 2185 lines.**
+**Total: 2389 lines.**
